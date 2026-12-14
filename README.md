@@ -1,70 +1,38 @@
-# Getting Started with Create React App
+# 待辦清單 (To-do List)
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+A small to-do list built with React (Create React App) and Bootstrap 5. Items are split into **重要事項** (important) and **一般事項** (normal), and the list is saved in the browser so it survives a page reload.
 
-## Available Scripts
+## Features
 
-In the project directory, you can run:
+- Add an item with Enter (goes to 一般事項) or with the "加入「重要事項」/「一般事項」" buttons
+- Mark items done with the checkbox (done items are struck through)
+- Edit an item with the 編輯 button or by double-clicking its text (Enter saves, Esc cancels)
+- Move an item between 重要 and 一般
+- Delete an item, or clear all completed items at once
+- Filter by 全部 / 未完成 / 已完成, with a count of remaining items
+- Automatic saving to `localStorage` (key `todolist:items`)
+- Labelled controls and keyboard-friendly forms; works on narrow screens
 
-### `npm start`
+## Getting started
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+Requires Node.js 16 or newer.
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+```bash
+npm install
+npm start        # dev server on http://localhost:3000
+npm test         # runs the unit tests in src/todos.test.js
+npm run build    # production build in build/
+```
 
-### `npm test`
+## Project structure
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
-
-### `npm run build`
-
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
-
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
-
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
-
-### `npm run eject`
-
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
-
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
-
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
-
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
-
-## Learn More
-
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
-
-To learn React, check out the [React documentation](https://reactjs.org/).
-
-### Code Splitting
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
-
-### Analyzing the Bundle Size
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
-
-### Making a Progressive Web App
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
-
-### Advanced Configuration
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
-
-### Deployment
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
-
-### `npm run build` fails to minify
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+```
+src/
+  App.js                 Page layout: input form, filters, the two sections
+  components/TodoItem.js One item: checkbox, inline edit, move, delete
+  todos.js               Pure helpers (add/edit/toggle/delete/filter, load/save)
+  todos.test.js          Unit tests for the helpers
+  App.css, index.css     Styles on top of Bootstrap
+  index.js               Entry point (React 18 createRoot)
+public/                  HTML shell, manifest, icons
+```
