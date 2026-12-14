@@ -1,12 +1,31 @@
-import React, { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import type { Todo } from '../todos'
 
-function TodoItem({ todo, onToggle, onToggleImportant, onRename, onDelete }) {
+export interface TodoItemProps {
+  todo: Todo
+  onToggle: (id: string) => void
+  onToggleImportant: (id: string) => void
+  onRename: (id: string, text: string) => void
+  onDelete: (id: string) => void
+}
+
+function TodoItem({ todo, onToggle, onToggleImportant, onRename, onDelete }: TodoItemProps) {
   const [isEditing, setIsEditing] = useState(false)
   const [draft, setDraft] = useState(todo.text)
-  const editInput = useRef(null)
+  const editInput = useRef<HTMLInputElement>(null)
+  const editButton = useRef<HTMLButtonElement>(null)
+  // Where focus goes when editing ends: back to the edit button, so keyboard
+  // users do not lose their place.
+  const returnFocus = useRef(false)
 
   useEffect(() => {
-    if (isEditing) editInput.current?.focus()
+    if (isEditing) {
+      editInput.current?.focus()
+      editInput.current?.select()
+    } else if (returnFocus.current) {
+      returnFocus.current = false
+      editButton.current?.focus()
+    }
   }, [isEditing])
 
   const startEditing = () => {
@@ -14,15 +33,15 @@ function TodoItem({ todo, onToggle, onToggleImportant, onRename, onDelete }) {
     setIsEditing(true)
   }
 
-  const saveEdit = (e) => {
-    e?.preventDefault()
-    onRename(todo.id, draft)
+  const stopEditing = () => {
+    returnFocus.current = true
     setIsEditing(false)
   }
 
-  const cancelEdit = () => {
-    setDraft(todo.text)
-    setIsEditing(false)
+  const saveEdit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    onRename(todo.id, draft)
+    stopEditing()
   }
 
   const checkboxId = `todo-${todo.id}`
@@ -44,35 +63,52 @@ function TodoItem({ todo, onToggle, onToggleImportant, onRename, onDelete }) {
             ref={editInput}
             className="form-control form-control-sm"
             value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            onKeyDown={(e) => e.key === 'Escape' && cancelEdit()}
-            aria-label="編輯待辦事項"
+            maxLength={500}
+            onChange={(event) => setDraft(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') stopEditing()
+            }}
+            aria-label={`編輯「${todo.text}」`}
           />
           <button type="submit" className="btn btn-sm btn-success">
             儲存
           </button>
-          <button type="button" className="btn btn-sm btn-outline-secondary" onClick={cancelEdit}>
+          <button type="button" className="btn btn-sm btn-outline-secondary" onClick={stopEditing}>
             取消
           </button>
         </form>
       ) : (
         <>
+          {/* Double-click is a mouse shortcut; the 編輯 button does the same for keyboards. */}
           <span className="todo-text flex-grow-1" onDoubleClick={startEditing}>
             {todo.text}
           </span>
-          <div className="btn-group btn-group-sm flex-shrink-0" role="group" aria-label="操作">
+          <div
+            className="btn-group btn-group-sm flex-shrink-0"
+            role="group"
+            aria-label={`「${todo.text}」的操作`}
+          >
             <button
               type="button"
-              className="btn btn-outline-warning"
+              className="btn btn-outline-dark"
               onClick={() => onToggleImportant(todo.id)}
               title={todo.important ? '移到一般事項' : '移到重要事項'}
             >
               {todo.important ? '改為一般' : '改為重要'}
             </button>
-            <button type="button" className="btn btn-outline-secondary" onClick={startEditing}>
+            <button
+              ref={editButton}
+              type="button"
+              className="btn btn-outline-secondary"
+              onClick={startEditing}
+            >
               編輯
             </button>
-            <button type="button" className="btn btn-outline-danger" onClick={() => onDelete(todo.id)}>
+            <button
+              type="button"
+              className="btn btn-outline-danger"
+              onClick={() => onDelete(todo.id)}
+            >
               刪除
             </button>
           </div>

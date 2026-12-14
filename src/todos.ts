@@ -1,61 +1,109 @@
 // Pure helpers for the to-do list. Kept free of React so they are easy to test.
 
+export interface Todo {
+  id: string
+  text: string
+  important: boolean
+  done: boolean
+}
+
+export type FilterKey = 'all' | 'active' | 'done'
+
+/** Minimal storage interface, so tests can pass an in-memory store. */
+export type TodoStorage = Pick<Storage, 'getItem' | 'setItem'>
+
 export const STORAGE_KEY = 'todolist:items'
 
-export const FILTERS = {
+export const FILTERS: Record<FilterKey, { label: string; test: (todo: Todo) => boolean }> = {
   all: { label: '全部', test: () => true },
   active: { label: '未完成', test: (todo) => !todo.done },
   done: { label: '已完成', test: (todo) => todo.done },
 }
 
-export const createId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
+export const FILTER_KEYS = Object.keys(FILTERS) as FilterKey[]
 
-export const addTodo = (todos, text, important) => {
+export const createId = (): string =>
+  typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+    ? crypto.randomUUID()
+    : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`
+
+export const addTodo = (todos: Todo[], text: string, important: boolean): Todo[] => {
   const trimmed = text.trim()
   if (!trimmed) return todos
-  return [...todos, { id: createId(), text: trimmed, important: Boolean(important), done: false }]
+  return [...todos, { id: createId(), text: trimmed, important, done: false }]
 }
 
-export const updateTodo = (todos, id, changes) =>
+export const updateTodo = (todos: Todo[], id: string, changes: Partial<Omit<Todo, 'id'>>): Todo[] =>
   todos.map((todo) => (todo.id === id ? { ...todo, ...changes } : todo))
 
-export const renameTodo = (todos, id, text) => {
+export const renameTodo = (todos: Todo[], id: string, text: string): Todo[] => {
   const trimmed = text.trim()
   // An empty edit keeps the old text instead of leaving a blank item.
   return trimmed ? updateTodo(todos, id, { text: trimmed }) : todos
 }
 
-export const toggleTodo = (todos, id) =>
+export const toggleTodo = (todos: Todo[], id: string): Todo[] =>
   todos.map((todo) => (todo.id === id ? { ...todo, done: !todo.done } : todo))
 
-export const toggleImportant = (todos, id) =>
+export const toggleImportant = (todos: Todo[], id: string): Todo[] =>
   todos.map((todo) => (todo.id === id ? { ...todo, important: !todo.important } : todo))
 
-export const deleteTodo = (todos, id) => todos.filter((todo) => todo.id !== id)
+export const deleteTodo = (todos: Todo[], id: string): Todo[] =>
+  todos.filter((todo) => todo.id !== id)
 
-export const clearDone = (todos) => todos.filter((todo) => !todo.done)
+export const clearDone = (todos: Todo[]): Todo[] => todos.filter((todo) => !todo.done)
 
-// Reads saved items and drops anything that does not look like a to-do.
-export const loadTodos = (storage = window.localStorage) => {
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null
+
+/** Turns parsed JSON into a clean list, dropping anything that is not a to-do. */
+export const parseTodos = (data: unknown): Todo[] => {
+  if (!Array.isArray(data)) return []
+  const seen = new Set<string>()
+  return data.filter(isRecord).flatMap((item) => {
+    if (typeof item.text !== 'string' || !item.text.trim()) return []
+    // Duplicate or missing ids would break React keys and edits, so replace them.
+    let id = typeof item.id === 'string' && item.id ? item.id : createId()
+    if (seen.has(id)) id = createId()
+    seen.add(id)
+    return [{ id, text: item.text, important: Boolean(item.important), done: Boolean(item.done) }]
+  })
+}
+
+/** Parses a saved JSON string; invalid JSON gives an empty list. */
+export const parseSaved = (raw: string | null): Todo[] => {
+  if (raw === null) return []
   try {
-    const saved = JSON.parse(storage.getItem(STORAGE_KEY))
-    if (!Array.isArray(saved)) return []
-    return saved
-      .filter((todo) => todo && typeof todo.text === 'string' && todo.text.trim())
-      .map((todo) => ({
-        id: typeof todo.id === 'string' ? todo.id : createId(),
-        text: todo.text,
-        important: Boolean(todo.important),
-        done: Boolean(todo.done),
-      }))
+    return parseTodos(JSON.parse(raw))
   } catch {
     return []
   }
 }
 
-export const saveTodos = (todos, storage = window.localStorage) => {
+const defaultStorage = (): TodoStorage | undefined => {
   try {
-    storage.setItem(STORAGE_KEY, JSON.stringify(todos))
+    return window.localStorage
+  } catch {
+    // Some browsers throw when storage is disabled.
+    return undefined
+  }
+}
+
+/** Reads saved items and drops anything that does not look like a to-do. */
+export const loadTodos = (storage: TodoStorage | undefined = defaultStorage()): Todo[] => {
+  try {
+    return parseSaved(storage?.getItem(STORAGE_KEY) ?? null)
+  } catch {
+    return []
+  }
+}
+
+export const saveTodos = (
+  todos: Todo[],
+  storage: TodoStorage | undefined = defaultStorage(),
+): void => {
+  try {
+    storage?.setItem(STORAGE_KEY, JSON.stringify(todos))
   } catch {
     // Storage may be full or disabled; the list still works for this session.
   }

@@ -1,22 +1,23 @@
-import React, { useEffect, useState } from 'react'
-import TodoItem from './components/TodoItem'
-import {
-  FILTERS,
-  addTodo,
-  clearDone,
-  deleteTodo,
-  loadTodos,
-  renameTodo,
-  saveTodos,
-  toggleImportant,
-  toggleTodo,
-} from './todos'
+import { useState, type FormEvent } from 'react'
+import TodoItem, { type TodoItemProps } from './components/TodoItem'
+import useTodos from './hooks/useTodos'
+import { FILTERS, FILTER_KEYS, type FilterKey, type Todo } from './todos'
 import './App.css'
 
-function TodoSection({ title, emptyText, todos, handlers }) {
+type Handlers = Omit<TodoItemProps, 'todo'>
+
+interface TodoSectionProps {
+  id: string
+  title: string
+  emptyText: string
+  todos: Todo[]
+  handlers: Handlers
+}
+
+function TodoSection({ id, title, emptyText, todos, handlers }: TodoSectionProps) {
   return (
-    <section className="mb-4" aria-label={title}>
-      <h2 className="h5 section-title">
+    <section className="mb-4" aria-labelledby={id}>
+      <h2 id={id} className="h5 section-title">
         {title} <span className="badge bg-secondary">{todos.length}</span>
       </h2>
       {todos.length === 0 ? (
@@ -33,34 +34,31 @@ function TodoSection({ title, emptyText, todos, handlers }) {
 }
 
 function App() {
-  const [todos, setTodos] = useState(() => loadTodos())
+  const [todos, actions] = useTodos()
   const [inputText, setInputText] = useState('')
-  const [filter, setFilter] = useState('all')
-
-  useEffect(() => {
-    saveTodos(todos)
-  }, [todos])
+  const [filter, setFilter] = useState<FilterKey>('all')
 
   // Enter (or the first button) adds a normal item; the second button adds an important one.
-  const handleSubmit = (e) => {
-    e.preventDefault()
-    const important = e.nativeEvent?.submitter?.value === 'important'
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const submitter = (event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null
     if (!inputText.trim()) return
-    setTodos((prev) => addTodo(prev, inputText, important))
+    actions.add(inputText, submitter?.value === 'important')
     setInputText('')
   }
 
-  const handlers = {
-    onToggle: (id) => setTodos((prev) => toggleTodo(prev, id)),
-    onToggleImportant: (id) => setTodos((prev) => toggleImportant(prev, id)),
-    onRename: (id, text) => setTodos((prev) => renameTodo(prev, id, text)),
-    onDelete: (id) => setTodos((prev) => deleteTodo(prev, id)),
+  const handlers: Handlers = {
+    onToggle: actions.toggle,
+    onToggleImportant: actions.toggleImportant,
+    onRename: actions.rename,
+    onDelete: actions.remove,
   }
 
   const visible = todos.filter(FILTERS[filter].test)
   const remaining = todos.filter((todo) => !todo.done).length
   const doneCount = todos.length - remaining
   const emptyText = filter === 'all' ? '目前沒有項目' : `沒有${FILTERS[filter].label}的項目`
+  const canAdd = inputText.trim() !== ''
 
   return (
     <main className="container todo-app py-4">
@@ -74,15 +72,16 @@ function App() {
           id="new-todo"
           className="form-control mb-3"
           value={inputText}
+          maxLength={500}
           placeholder="輸入待辦事項，按 Enter 加入一般事項"
-          onChange={(e) => setInputText(e.target.value)}
+          onChange={(event) => setInputText(event.target.value)}
           autoComplete="off"
         />
         <div className="d-flex flex-wrap gap-2">
-          <button type="submit" value="normal" className="btn btn-primary" disabled={!inputText.trim()}>
+          <button type="submit" value="normal" className="btn btn-primary" disabled={!canAdd}>
             加入「一般事項」
           </button>
-          <button type="submit" value="important" className="btn btn-danger" disabled={!inputText.trim()}>
+          <button type="submit" value="important" className="btn btn-danger" disabled={!canAdd}>
             加入「重要事項」
           </button>
         </div>
@@ -90,7 +89,7 @@ function App() {
 
       <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
         <div className="btn-group" role="group" aria-label="篩選">
-          {Object.entries(FILTERS).map(([key, { label }]) => (
+          {FILTER_KEYS.map((key) => (
             <button
               key={key}
               type="button"
@@ -98,27 +97,33 @@ function App() {
               aria-pressed={filter === key}
               onClick={() => setFilter(key)}
             >
-              {label}
+              {FILTERS[key].label}
             </button>
           ))}
         </div>
-        <span className="small summary">
+        <p className="small summary mb-0" aria-live="polite">
           剩餘 {remaining} 項未完成
           {doneCount > 0 && (
-            <button type="button" className="btn btn-link btn-sm clear-done" onClick={() => setTodos(clearDone)}>
+            <button
+              type="button"
+              className="btn btn-link btn-sm clear-done"
+              onClick={actions.clearDone}
+            >
               清除已完成（{doneCount}）
             </button>
           )}
-        </span>
+        </p>
       </div>
 
       <TodoSection
+        id="important-heading"
         title="重要事項"
         emptyText={emptyText}
         todos={visible.filter((todo) => todo.important)}
         handlers={handlers}
       />
       <TodoSection
+        id="normal-heading"
         title="一般事項"
         emptyText={emptyText}
         todos={visible.filter((todo) => !todo.important)}
