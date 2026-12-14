@@ -1,70 +1,90 @@
-# Getting Started with Create React App
+# 待辦清單 (To-do List)
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+[![CI](https://github.com/MarkTaylorTsai/to-do-list-app/actions/workflows/ci.yml/badge.svg)](https://github.com/MarkTaylorTsai/to-do-list-app/actions/workflows/ci.yml)
 
-## Available Scripts
+A small to-do list built with React, TypeScript and Bootstrap 5. Items are split into **重要事項** (important) and **一般事項** (normal). They can be completed, edited, moved, filtered and cleared, and the list is saved in the browser, so it survives a reload and stays in sync across tabs. It needs no account and no server.
 
-In the project directory, you can run:
+## Features
 
-### `npm start`
+- Add an item with Enter (goes to 一般事項) or with the "加入「一般事項」/「重要事項」" buttons
+- Mark items done with the checkbox (done items are struck through)
+- Edit an item with the 編輯 button or by double-clicking its text (Enter saves, Esc cancels, focus returns to the item)
+- Move an item between 重要 and 一般
+- Delete an item, or clear all completed items at once
+- Filter by 全部 / 未完成 / 已完成, with a live count of remaining items
+- Automatic saving to `localStorage` (key `todolist:items`), tolerant of corrupted or disabled storage, and synced between open tabs
+- Accessible: labelled controls, named sections and action groups, AA contrast, keyboard-friendly editing; installable as a web app (manifest and icons)
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+## Screenshots
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+_Add a screenshot of the list with a few items here._
 
-### `npm test`
+## Tech stack
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+| Area      | Tools                                                               |
+| --------- | ------------------------------------------------------------------- |
+| Framework | React 19, TypeScript (strict)                                       |
+| Build     | Vite 8                                                              |
+| Styling   | Bootstrap 5.3                                                       |
+| Testing   | Vitest, React Testing Library, user-event, jsdom, axe-core          |
+| Quality   | ESLint (typescript-eslint, react-hooks, jsx-a11y), Prettier         |
+| CI        | GitHub Actions (format, lint, type check, tests, build), Dependabot |
 
-### `npm run build`
+## Quick start
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+Requires Node.js 22 (see `.nvmrc`).
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+```bash
+npm ci
+npm run dev       # http://localhost:5173
+```
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+There are no environment variables.
 
-### `npm run eject`
+## Scripts
 
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
+| Script                 | What it does                                |
+| ---------------------- | ------------------------------------------- |
+| `npm run dev`          | Start the dev server                        |
+| `npm run build`        | Type-check, then build to `dist/`           |
+| `npm run preview`      | Serve the production build locally          |
+| `npm run lint`         | ESLint                                      |
+| `npm run typecheck`    | TypeScript (`tsc -b`)                       |
+| `npm test`             | Run the tests once                          |
+| `npm run test:watch`   | Run the tests in watch mode                 |
+| `npm run coverage`     | Tests with a coverage report in `coverage/` |
+| `npm run format`       | Format with Prettier                        |
+| `npm run format:check` | Check formatting (used in CI)               |
 
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+## Project structure
 
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
+```
+index.html                 HTML shell (title, icons, manifest)
+vite.config.ts             Vite + Vitest config
+public/                    favicon.svg, app icons, manifest.json, robots.txt
+src/
+  main.tsx                 Entry point; loads Bootstrap, then index.css
+  App.tsx                  Page layout: input form, filters, the two sections
+  components/TodoItem.tsx  One item: checkbox, inline edit, move, delete
+  hooks/useTodos.ts        List state, saving and cross-tab sync
+  todos.ts                 Pure helpers (add/edit/toggle/delete/filter, parse/load/save)
+  App.css, index.css       Styles on top of Bootstrap
+  **/*.test.ts(x)          Tests
+```
 
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
+## Testing
 
-## Learn More
+```bash
+npm test
+npm run coverage
+```
 
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
+`src/todos.test.ts` covers the list helpers and storage, including corrupted data, duplicate ids and storage that throws. `src/components/TodoItem.test.tsx` covers editing and focus. `src/App.test.tsx` drives the whole app with user-event: adding, completing, filtering, clearing, moving, deleting, restoring from storage, syncing from another tab, and an axe-core accessibility scan.
 
-To learn React, check out the [React documentation](https://reactjs.org/).
+## Deployment
 
-### Code Splitting
+`npm run build` writes a static site to `dist/` that any static host can serve (Netlify, Vercel, GitHub Pages, Cloudflare Pages). For GitHub Pages under a sub-path, set `base: '/to-do-list-app/'` in `vite.config.ts`.
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
+## Contributing and security
 
-### Analyzing the Bundle Size
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
-
-### Making a Progressive Web App
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
-
-### Advanced Configuration
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
-
-### Deployment
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
-
-### `npm run build` fails to minify
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).

@@ -1,0 +1,52 @@
+.todo-app {
+  max-width: 720px;
+}
+
+.todo-app .card {
+  color: #212529;
+}
+
+.section-title {
+  color: #f8f1f1;
+}
+
+.summary,
+.hint {
+  color: rgba(248, 241, 241, 0.75);
+}
+
+.clear-done {
+  color: #ffc9c9;
+}
+
+.text-muted {
+  color: rgba(248, 241, 241, 0.6) !important;
+}
+
+.todo-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.todo-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  cursor: text;
+}
+
+.todo-item.is-done .todo-text {
+  text-decoration: line-through;
+  color: #6c757d;
+}
+
+@media (max-width: 480px) {
+  .todo-item .btn-group {
+    width: 100%;
+  }
+
+  .todo-item .btn-group .btn {
+    flex: 1;
+  }
+}
